@@ -1,0 +1,66 @@
+name: 'IntrudR Security Scan'
+description: 'Run IntrudR AI-powered security scans on every pull request. Find secrets, RLS gaps, XSS, SQLi, and chain-of-exploits before they merge.'
+author: 'IntrudR'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  api-key:
+    description: 'IntrudR API key (generate at https://intrudr.io/settings/api-keys). Required.'
+    required: true
+  target:
+    description: 'URL or hostname to scan (e.g. https://staging.your-site.com).'
+    required: true
+  type:
+    description: 'Scan scope: WEB, INFRA, or FULL. INFRA + FULL require Hunter plan or above.'
+    required: false
+    default: 'WEB'
+  scan-mode:
+    description: 'Scan depth: quick, full, or custom. "full" = Deep mode (Hunter+).'
+    required: false
+    default: 'quick'
+  min-score:
+    description: 'Minimum security score (0-100) required to pass. Workflow fails below this threshold.'
+    required: false
+    default: '70'
+  fail-on:
+    description: 'Severity that fails the workflow regardless of score: critical, high, medium, low, none.'
+    required: false
+    default: 'critical'
+  wait-for-completion:
+    description: 'If true (default), poll until the scan finishes (max 15 min). If false, fire-and-forget — just create the scan and exit with the report URL.'
+    required: false
+    default: 'true'
+  comment-on-pr:
+    description: 'Post a comment on the pull request with the scan results. Requires pull-requests: write permission.'
+    required: false
+    default: 'true'
+  api-url:
+    description: 'IntrudR API base URL. Override for self-hosted or staging.'
+    required: false
+    default: 'https://intrudr.io'
+  github-token:
+    description: 'GitHub token used to post PR comments. Defaults to GITHUB_TOKEN.'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  scan-id:
+    description: 'IntrudR scan ID (cuid).'
+  score:
+    description: 'Security score from 0 to 100 (only set when wait-for-completion=true and scan succeeds).'
+  status:
+    description: 'Final scan status: DONE, FAILED, or PENDING (if not waiting).'
+  findings-count:
+    description: 'Total number of vulnerabilities found.'
+  critical-findings:
+    description: 'Number of critical-severity findings.'
+  high-findings:
+    description: 'Number of high-severity findings.'
+  report-url:
+    description: 'URL to the full report on intrudr.io.'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'

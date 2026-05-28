@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build (ncc bundle)
+        run: npm run build
+
+      # Guard against shipping a stale dist/. CI rebuilds the bundle from
+      # src/ and fails if the diff isn't committed — same trick the
+      # actions/github-script repo uses to keep dist/ in sync with sources.
+      - name: Verify dist/ matches source
+        run: |
+          if [ "$(git status --porcelain dist/)" ]; then
+            echo "::error::dist/ is out of date. Run 'npm run build' and commit the result."
+            git diff dist/
+            exit 1
+          fi
